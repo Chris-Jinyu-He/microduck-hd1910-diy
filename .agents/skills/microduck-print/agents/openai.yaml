@@ -1,0 +1,4 @@
+interface:
+  display_name: "Microduck 分盘打印"
+  short_description: "从配合试片到五盘打印，核对材料、替换件和摆盘重建结果"
+  default_prompt: "请用 $microduck-print 根据上腿和镜筒尺寸列出打印盘及需要替换的零件。"

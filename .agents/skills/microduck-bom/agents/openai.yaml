@@ -1,0 +1,4 @@
+interface:
+  display_name: "Microduck 采购核对"
+  short_description: "对照飞特版清单检查购物车、套件内容、待补数量与重复项"
+  default_prompt: "请用 $microduck-bom 帮我从购物车截图里找出平脚版缺件，标清数量和待确认的规格。"

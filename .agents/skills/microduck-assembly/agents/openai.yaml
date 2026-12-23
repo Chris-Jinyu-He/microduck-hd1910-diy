@@ -1,0 +1,4 @@
+interface:
+  display_name: "Microduck 装配复核"
+  short_description: "对照图解和实物照片辨别左右零件、轴承位置和支架接触面"
+  default_prompt: "请用 $microduck-assembly 对照装配照片，找出左右件和轴承位置，列出合壳前的待查项。"

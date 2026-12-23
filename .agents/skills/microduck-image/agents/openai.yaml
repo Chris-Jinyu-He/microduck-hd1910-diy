@@ -1,0 +1,4 @@
+interface:
+  display_name: "Microduck 镜像验收"
+  short_description: "验证压缩镜像与发布记录，区分原卡复现和新版的启动检查"
+  default_prompt: "请用 $microduck-image 核对本地镜像和同批校验值，判断是否与复刻记录一致。"
