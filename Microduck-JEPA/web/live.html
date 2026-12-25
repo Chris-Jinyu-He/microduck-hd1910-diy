@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>实时小球预测 · Microduck</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/live.css">
+  <script type="module" src="/live.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+      <rect width="40" height="40" rx="12" fill="#142C36"/>
+      <path d="M8.5 22v-5a9 9 0 0 1 9-9h2a10 10 0 0 1 10 10v4H15a10 10 0 0 1-6.5-0Z" fill="#F5FFF9"/>
+      <circle cx="22" cy="16" r="3.7" fill="#142C36"/><circle cx="23" cy="15" r="1" fill="white"/>
+      <path d="M8.5 24.2h24.4c-.8 3.4-3.5 6.7-9 6.7H13.2Z" fill="#FFAB54"/>
+    </svg>
+    Microduck <span> /　视觉实验室</span>
+  </div>
+  <span id="backend" role="status">正在检查推理环境…</span>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="small">TINY-JEPA　 /　 LIVE</div>
+      <h1>实时小球预测</h1><p>观察连续三帧，预测 400 毫秒后的小球位置。</p>
+    </div>
+    <div class="controls">
+      <button id="camera" class="primary" disabled>连接鸭子相机</button>
+      <button id="demo" disabled>合成自测</button>
+      <button id="stop" disabled>停止</button>
+    </div>
+  </div>
+  <section class="lab" aria-label="实时图像与推理">
+    <div class="monitor">
+      <div class="line"><b id="source">未选择输入</b><span id="sampling">等待画面</span></div>
+      <div class="frame">
+        <canvas id="view" width="960" height="600" aria-label="输入画面。拖动框选方块，单击定位中心，方向键微调，按加减号缩放。" tabindex="0"></canvas>
+        <div class="idle" id="idle">
+          <svg width="166" height="102" viewBox="0 0 166 102" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="162" height="98" rx="15" fill="#12232c" stroke="#64828d" stroke-width="2"/>
+            <rect x="43" y="11" width="80" height="80" stroke="#7b999e" stroke-dasharray="4 4"/>
+            <path d="M42 25V10H57 M109 10H124V25 M42 77V92H57 M109 92H124V77" stroke="#7ef3d7" stroke-width="3"/>
+            <path d="M56 75 81 30 104 66" stroke="#7ef3d7" stroke-dasharray="3 3"/>
+            <circle cx="104" cy="66" r="6" fill="white"/>
+          </svg>
+          <b id="idleLabel">将黑底白球实验屏正对鸭子镜头</b>
+          <span>也可以选择「合成自测」先跑通预测流程</span>
+        </div>
+      </div>
+      <div class="tools">
+        <button id="rotate" disabled>↻ 旋转 90°</button>
+        <button id="center" disabled>居中</button>
+        <button id="predict" disabled>开始预测</button>
+      </div>
+    </div>
+    <aside>
+      <div class="line"><h2>取景与预测</h2><span>64 × 64</span></div>
+      <div class="readout">
+        <canvas id="crop" width="448" height="448" aria-label="选区灰度图和预测轨迹"></canvas>
+        <div class="legend">
+          <p><i class="dot"></i>当前检测</p>
+          <output id="point">—</output>
+          <p><i class="ring"></i>400 ms 后预测</p>
+          <output id="future">—</output>
+          <p><i class="cross"></i>此前预测的当前点</p>
+          <output id="prior">—</output>
+        </div>
+      </div>
+      <div class="score">
+        <p>本帧位置误差</p>
+        <div><output id="error">—</output> px</div>
+      </div>
+      <p id="status" role="status">选择输入后，可在画面上拖出正方形取景框。</p>
+    </aside>
+  </section>
+  <div class="metrics" aria-label="本轮数据">
+    <div><p>已评分帧数</p><output id="samples">0</output> 帧</div>
+    <div><p>Tiny-JEPA 平均误差</p><output id="mean">—</output> px</div>
+    <div><p>匀速外推平均误差</p><output id="linear">—</output> px</div>
+    <div><p>单次模型推理耗时</p><output id="latency">—</output> ms</div>
+  </div>
+  <div class="line export">
+    <p id="coverage">首次评分后可以导出本轮统计，不含图像。</p>
+    <button id="export" disabled>导出统计 · JSON</button>
+  </div>
+  <section class="help">
+    <h2>如何取景</h2>
+    <p>先让机器鸭卸力并稳固支撑。把手机实验屏正对镜头，播放小球。连接后从左上角拖到右下角，框住四个角标内的正方形。单击移动中心，方向键微调，加减键缩放。点击「开始预测」后才会发送选区。</p>
+    <p>每 200 毫秒最多提交一帧选区灰度图。将先前的预测与当前检测位置对齐后才计分，误差单位是 64 × 64 网格上的像素。重新框选、暂停或切换输入后重新计分。切换到其他标签页会断开视频。</p>
+  </section>
+</main>
+</body>
+</html>

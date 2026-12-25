@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>小球追踪与轨迹预测 · Microduck 02</title>
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 40 40" width="35" height="35" aria-hidden="true">
+  <rect width="40" height="40" rx="12" fill="#162d34"/><path d="M8.5 22v-5a9 9 0 0 1 9-9h2a10 10 0 0 1 10 10v4H15a10 10 0 0 1-6.5-0Z" fill="#fff"/>
+  <circle cx="22" cy="16" r="3.7" fill="#142c36"/><circle cx="23" cy="15" r="1" fill="#fff"/>
+  <path d="M8.5 24.2h24.4c-.8 3.4-3.5 6.7-9 6.7H13.2Z" fill="#ffab54"/></svg>Microduck<span>视觉实验室</span></div>
+  <div class="chip" id="device"></div>
+</div></header>
+<main class="wrap">
+ <div class="intro">
+   <div><div class="eyebrow">TINY-JEPA　/　实验 02</div><h1>小球追踪与轨迹预测</h1>
+   <p>从合成彩色画面定位小球，用连续三帧的球心预测 <b>400 毫秒后</b> 的位置。</p></div>
+   <button id="save" class="outline"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出逐帧数据</button>
+ </div>
+ <nav id="scenes" aria-label="选择合成场景"></nav>
+ <div class="layout">
+   <section class="monitor">
+     <div class="row topline"><span class="tag">RGB　128 × 128</span><button id="next" title="同一场景的下一条轨迹"></button></div>
+     <div class="view"><canvas id="field" width="768" height="768" aria-label="小球检测、预测与未来真值"></canvas></div>
+     <div class="row controls">
+       <button id="play" aria-label="播放"></button><input type="range" id="frame" min="0" value="0" aria-label="选择帧"><output id="frameNum"></output>
+       <button id="speed" aria-label="切换播放速度">1×</button>
+     </div>
+     <div class="legend"><span><i class="dot"></i>当前球心</span><span><i class="ring"></i>模型预测</span><span><i class="cross">×</i>匀速外推</span><span><i class="diamond"></i>未来真值</span></div>
+   </section>
+   <div class="stack">
+    <section class="panel">
+     <div class="row"><h2>当前帧</h2><span id="state" role="status"></span></div>
+     <div class="direction"><svg id="compass" viewBox="0 0 44 44" width="44" height="44" fill="none" stroke="currentColor"><circle cx="22" cy="22" r="20" stroke-opacity=".2"/><circle cx="22" cy="22" r="3" fill="currentColor"/><path id="arrow" d="M11 22H33M26 15L33 22L26 29" stroke-linecap="round" stroke-width="2.6" stroke-linejoin="round"/></svg><strong id="heading"></strong><output id="velocity"></output></div>
+     <div class="pointrow"><div>当前球心<output id="current"></output></div><div>模型预测<output id="pred"></output></div><div>未来真值<output id="truth"></output></div></div>
+     <p id="note"></p>
+    </section>
+    <section class="panel results">
+      <div class="row"><h2>全量测试结果</h2><span class="muted" id="scope"></span></div>
+      <div class="pointrow" id="metrics"></div>
+      <div class="row sub"><strong>平均预测误差</strong><span class="muted">像素 · 越低越好</span></div>
+      <div class="key"><span>● Tiny-JEPA</span><span>● 匀速外推</span></div>
+      <div id="chart"></div>
+      <p id="finding"></p>
+    </section>
+   </div>
+ </div>
+ <section class="panel diagnostics">
+   <h2>遮挡与恢复</h2>
+   <div id="safety"></div>
+   <p>每条轨迹仅在第一帧模拟点选。目标消失时停止预测，连续丢失 5 帧后解除跟踪。长遮挡场景会故意让小球重新出现，检查是否错误地自动锁定。</p>
+ </section>
+ <footer>
+   <details><summary>怎样看这次实验</summary>
+    <p>本页是离线回放。图中球、光影、噪声和干扰物均由程序生成。颜色和形状检测先从 RGB 图像找球心，再把三个实测球心画成标准白球，交给实验一的 Tiny-JEPA。模型只读取过去和当前的观测，未来真值仅用于评分和回放。</p>
+    <p>每 200 毫秒一帧，坐标和速度以 64 × 64 网格计，左上角为原点。速度表示相邻两帧的图像位移除以模拟时间。逐帧误差只在两步后观测完整时显示。柱图按五帧窗口是否变向分组，覆盖全部轨迹，切换上方场景不改变统计。匀速外推使用最后两次观测，预测点在画面边界截断。</p>
+    <p id="details"></p><p class="mono" id="model"></p>
+   </details>
+   <span>空格播放或暂停，方向键逐帧查看</span>
+ </footer>
+</main>
+<script id="run" type="application/json">/*__RESULTS__*/</script>
+<script id="images" type="application/json">/*__FRAMES__*/</script>
+<script>/*__LOGIC__*/</script>
+</body></html>

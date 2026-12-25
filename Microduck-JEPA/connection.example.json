@@ -1,0 +1,6 @@
+{
+  "host": "",
+  "ssh_user": "",
+  "expected_hostname": "",
+  "camera_port": null
+}

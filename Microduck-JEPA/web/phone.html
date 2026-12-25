@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>小球实验屏 · Microduck JEPA</title>
+<style>
+:root {
+  color-scheme:light;
+  --bg:#f4f7f7; --panel:#fff; --line:#cedcde; --ink:#162f38; --quiet:#586f77;
+  --accent:#086e64; --soft:#e1f5f0; --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; color:var(--ink); background:var(--bg); font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif }
+button,input { font:inherit; accent-color:var(--accent) }
+button,label { cursor:pointer; touch-action:manipulation }
+button { color:inherit; border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:12px 18px }
+button:focus-visible,input:focus-visible { outline:3px solid #3da89e; outline-offset:3px }
+button:active { opacity:.75 }
+main { width:min(890px,100%); margin:auto; padding:max(24px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left)) }
+header,footer,.actions,.time,.settings,.row { display:flex; justify-content:space-between; align-items:center; gap:12px }
+header { padding:4px 0 18px; border-bottom:1px solid var(--line) }
+.brand { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:650; }
+.brand svg { width:31px }
+#status { color:var(--accent); font-size:13px; display:flex; align-items:center; gap:7px }
+#status::before { content:""; width:7px; height:7px; background:currentColor; border-radius:50% }
+h1 { font-size:clamp(25px,4.3vw,36px); margin:25px 0 5px; letter-spacing:-.04em; line-height:1.3 }
+p { margin:0; font-size:14px; color:var(--quiet) }
+.layout { display:grid; grid-template-columns:minmax(215px,.9fr) 1.35fr; gap:clamp(20px,5vw,48px); margin:26px 0 24px; align-items:center }
+figure { margin:0 }
+#preview { background:#142c36; border:1px solid var(--line); border-radius:16px; width:100%; display:block; aspect-ratio:1 }
+figcaption { display:flex; justify-content:space-between; color:var(--quiet); font-size:12px; padding-top:9px }
+#speed { font-family:var(--mono) }
+fieldset { border:0; padding:0; margin:0; min-width:0 }
+legend { padding:0; margin-bottom:12px; font-weight:600; font-size:16px }
+.options { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.mode { position:relative }
+.mode input { position:absolute; width:18px; height:18px; right:12px; top:12px; margin:0 }
+.card { display:block; height:100%; border:1px solid var(--line); border-radius:14px; padding:13px 15px; background:var(--panel) }
+.mode input:checked + .card { border-color:var(--accent); background:var(--soft) }
+.card em { font:600 13px var(--mono); color:var(--accent); display:block; margin:0 0 8px }
+.card b { font-size:16px; font-weight:600 }
+.card small { display:block; font-size:12px; color:var(--quiet); margin-top:2px }
+.time { margin:20px 0 8px; font:13px var(--mono); color:var(--quiet) }
+.time span:first-child { color:var(--ink) }
+.track { height:4px; background:var(--line); border-radius:10px; overflow:hidden }
+#progress { background:var(--accent); width:0; height:100% }
+.settings { margin:17px 0; font-size:13px; min-height:25px }
+.settings label { display:flex; align-items:center; gap:7px }
+.settings input { margin:0; width:17px; height:17px }
+#randomize { border:none; padding:4px 0; color:var(--accent); background:none }
+#start { flex:1; font-weight:700; background:var(--accent); color:white; border-color:var(--accent) }
+footer { border-top:1px solid var(--line); padding-top:16px; font-size:12px; color:var(--quiet); flex-wrap:wrap; gap:7px }
+footer span:last-child { font-family:var(--mono) }
+/* The target field covers exactly 64 x 64 units. Registration marks stay OUTSIDE. */
+html.testing,html.testing body { background:#000; overflow:hidden; overscroll-behavior:none; cursor:none }
+#stage { position:fixed; inset:0; display:grid; place-items:center; background:#000; user-select:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent; outline:0; cursor:none }
+.field { position:relative; width:calc(100vmin - 24px); width:calc(min(100dvw,100dvh) - 24px); aspect-ratio:1; background:black }
+.field svg { width:100%; height:100%; display:block }
+.corner { position:absolute; width:10px; height:10px; border:solid #626262; border-width:0; pointer-events:none }
+.c1 { top:-3px; left:-3px; border-top-width:1px; border-left-width:1px }
+.c2 { top:-3px; right:-3px; border-top-width:1px; border-right-width:1px }
+.c3 { bottom:-3px; left:-3px; border-bottom-width:1px; border-left-width:1px }
+.c4 { bottom:-3px; right:-3px; border-bottom-width:1px; border-right-width:1px }
+@media (max-width:635px) and (orientation:portrait) {
+  main { padding-left:17px; padding-right:17px }
+  header { padding-bottom:12px } h1 { margin-top:18px }
+  .layout { grid-template-columns:1fr; margin:17px 0; gap:17px }
+  figure { display:flex; gap:18px; align-items:center }
+  #preview { width:88px; border-radius:10px }
+  figcaption { display:grid; padding:0; gap:4px }
+  .card { padding:10px 12px } .card em { margin-bottom:5px }
+  .card b { font-size:15px }
+  .card small { font-size:11px }
+  legend { font-size:14px; margin-bottom:7px }
+  .time { margin-top:16px } .settings { margin:13px 0 }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  main { padding-top:10px; padding-bottom:12px; padding-left:max(20px,env(safe-area-inset-left)); padding-right:max(20px,env(safe-area-inset-right)) }
+  header { padding:0 0 6px; border:0 }
+  .brand { font-size:12px } .brand svg { width:21px }
+  .intro { display:flex; gap:12px; align-items:baseline }
+  h1 { font-size:19px; margin:2px 0 0; white-space:nowrap }
+  p { font-size:11px }
+  .layout { margin:12px 0; gap:22px; grid-template-columns:minmax(140px, min(30vw,56vh)) 1fr }
+  legend { position:absolute; height:1px; width:1px; overflow:hidden }
+  .card { padding:8px 9px }
+  .card em { display:inline; margin-right:6px; font-size:11px }
+  .card b { font-size:13px } .card small { font-size:11px }
+  .mode input { width:14px; height:14px; top:11px; right:9px }
+  .options { gap:7px }
+  .time,.settings { margin:8px 0 6px; font-size:12px }
+  .settings { min-height:22px } button { padding:9px 12px; font-size:14px }
+  footer { padding-top:8px; font-size:11px }
+}
+</style>
+</head>
+<body>
+<main id="menu">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="0" y="0" width="40" height="40" rx="12" fill="#142C36"/>
+          <path d="M8.5 22v-5a9 9 0 0 1 9-9h2a10 10 0 0 1 10 10v4H15a10 10 0 0 1-6.5-0Z" fill="#F5FFF9"/>
+          <circle cx="22" cy="16" r="3.7" fill="#142C36"/><circle cx="23" cy="15" r="1" fill="#fff"/>
+          <path d="M8.5 24.2h24.4c-.8 3.4-3.5 6.7-9 6.7H13.2Z" fill="#FFAB54"/>
+        </svg>
+      Microduck / 视觉实验室
+    </div>
+    <span id="status" role="status">准备就绪</span>
+  </header>
+  <div class="intro">
+    <h1>小球实验屏</h1>
+    <p>手机横放，镜头对准整个方形。轻触运动画面可暂停并返回。</p>
+  </div>
+  <div class="layout">
+    <figure>
+      <svg id="preview" viewBox="0 0 64 64" role="img" aria-label="当前模式的轨迹示意">
+        <defs>
+          <pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse">
+            <path d="M8 0H0V8" fill="none" stroke="#355363" stroke-width=".22"/>
+          </pattern>
+        </defs>
+        <rect width="64" height="64" fill="url(#grid)"/>
+        <path id="path" stroke="#66f4d4" stroke-dasharray="1.1 1.3" stroke-width=".55" fill="none"/>
+        <circle id="tip" r="3" fill="white"/>
+      </svg>
+      <figcaption><span>轨迹示意</span><span id="speed"></span></figcaption>
+    </figure>
+    <section>
+      <fieldset>
+        <legend>选择运动模式</legend>
+        <div class="options">
+          <label class="mode">
+            <input type="radio" name="mode" value="straight" checked>
+            <span class="card"><em>A</em><b>匀速直线</b><small>水平往返，速度固定</small></span>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="random">
+            <span class="card"><em>B</em><b>随机初始速度</b><small>每条轨迹单独设定速度</small></span>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="bounce">
+            <span class="card"><em>C</em><b>撞墙反弹</b><small>斜向运动，触边反射</small></span>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="occluded">
+            <span class="card"><em>D</em><b>短暂遮挡</b><small>同 C，每 2 秒隐去 200 ms</small></span>
+          </label>
+        </div>
+      </fieldset>
+      <div class="time"><span id="elapsed">00.0 s</span><span>60.0 s</span></div>
+      <div class="track"><div id="progress"></div></div>
+      <div class="settings">
+        <label><input type="checkbox" id="fullscreen" checked>尝试全屏</label>
+        <button id="randomize" hidden>换一条随机轨迹 ↻</button>
+      </div>
+      <div class="actions">
+        <button id="reset">重置</button>
+        <button id="start">开始实验　▶</button>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <span>此页仅显示刺激画面。请保持屏幕常亮，重置可重放相同轨迹。</span>
+    <span>64 × 64　/　r = 3</span>
+  </footer>
+</main>
+<div id="stage" tabindex="0" role="button" aria-label="暂停并返回实验设置" hidden>
+  <div class="field">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <circle id="ball" cx="9" cy="32" r="3" fill="white"/>
+    </svg>
+    <i class="corner c1"></i><i class="corner c2"></i>
+    <i class="corner c3"></i><i class="corner c4"></i>
+  </div>
+</div>
+<script>
+"use strict";
+// Pure motion model. Positions are in field units, velocities are per 200 ms.
+const STEP = 200, LIMIT = 60000;
+function motion(mode, random = Math.random) {
+  if (mode === "straight") return {mode, x:9, y:32, vx:5, vy:0};
+  if (mode === "random") {
+    const theta = random() * 2 * Math.PI, speed = 4 + 5 * random();
+    return {mode, x:7 + 50 * random(), y:7 + 50 * random(),
+            vx:speed * Math.cos(theta), vy:speed * Math.sin(theta)};
+  }
+  return {mode, x:19, y:21, vx:6.6, vy:4.2};
+}
+function reflect(x) {
+  const q = ((x-3) % 116 + 116) % 116;
+  return 3 + Math.min(q, 116-q);
+}
+function stateAt(p, ms) {
+  const t = ms / STEP;
+  return {
+    x:reflect(p.x + t*p.vx), y:reflect(p.y + t*p.vy),
+    visible:p.mode !== "occluded" || Math.floor(t) % 10 !== 9
+  };
+}
+// Menu and playback. Recompute the position from monotonic time every frame.
+const el = id => document.getElementById(id);
+const stage = el("stage"), menu = el("menu"), ball = el("ball");
+const full = el("fullscreen"), start = el("start");
+let path = motion(document.querySelector('input[name="mode"]:checked').value);
+let elapsed = 0, origin = 0, running = false, raf = 0;
+if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen) {
+  full.checked = false; full.parentElement.hidden = true;
+}
+function put(circle, pt) {
+  circle.setAttribute("cx",pt.x);
+  circle.setAttribute("cy",pt.y);
+  circle.style.visibility = pt.visible ? "visible" : "hidden";
+}
+function renderMenu() {
+  const ended = elapsed >= LIMIT;
+  el("elapsed").textContent = (elapsed/1000).toFixed(1).padStart(4,"0")+" s";
+  el("progress").style.width = (elapsed/LIMIT*100)+"%";
+  el("status").textContent = ended ? "实验结束" : elapsed ? "已暂停" : "准备就绪";
+  start.textContent = (ended ? "重新开始" : elapsed ? "继续实验" : "开始实验")+"　▶";
+  el("randomize").hidden = path.mode !== "random";
+  el("speed").textContent = Math.hypot(path.vx,path.vy).toFixed(1)+" 单位 / 200 ms";
+  let d = "", visible = false;
+  for (let i=0; i<=140; i++) {
+    const p = stateAt(path,i*20);
+    if (p.visible) d += (visible ? "L" : "M")+p.x.toFixed(2)+" "+p.y.toFixed(2);
+    visible = p.visible;
+  }
+  el("path").setAttribute("d",d);
+  put(el("tip"),stateAt(path,elapsed));
+}
+function pause() {
+  if (!running) return;
+  elapsed = Math.min(LIMIT,performance.now()-origin);
+  running = false;
+  cancelAnimationFrame(raf);
+  document.documentElement.classList.remove("testing");
+  menu.hidden = false;
+  stage.hidden = true;
+  if (document.fullscreenElement === document.documentElement) {
+    document.exitFullscreen().catch(()=>{});
+  }
+  renderMenu();
+  start.focus({preventScroll:true});
+}
+function tick() {
+  if (!running) return;
+  const dt = performance.now()-origin;
+  if (dt >= LIMIT) { pause(); return; }
+  put(ball,stateAt(path,dt));
+  raf = requestAnimationFrame(tick);
+}
+function run() {
+  if (running) return;
+  if (elapsed >= LIMIT) elapsed = 0;
+  running = true;
+  document.documentElement.classList.add("testing");
+  if (full.checked && !document.fullscreenElement) {
+    // Fullscreen is optional; some mobile browsers only support CSS viewport sizing.
+    document.documentElement.requestFullscreen().catch(()=>{});
+  }
+  menu.hidden = true;
+  stage.hidden = false;
+  stage.focus({preventScroll:true});
+  origin = performance.now()-elapsed;
+  tick();
+}
+function reset() { elapsed = 0; renderMenu(); }
+start.addEventListener("click",run);
+el("reset").addEventListener("click",reset);
+el("randomize").addEventListener("click",()=>{path=motion("random");reset();});
+for(const option of document.querySelectorAll('input[name="mode"]')) {
+  option.addEventListener("change",()=>{path=motion(option.value);reset();});
+}
+stage.addEventListener("click",pause);
+stage.addEventListener("keydown",e=>{
+  if(["Enter"," ","Escape"].includes(e.key)) { e.preventDefault(); pause(); }
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)pause();});
+window.addEventListener("pagehide",pause);
+renderMenu();
+</script>
+</body>
+</html>

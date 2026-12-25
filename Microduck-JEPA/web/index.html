@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>小球轨迹预测 · Microduck</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+          <rect x="0" y="0" width="40" height="40" rx="12" fill="#142C36"/>
+          <path d="M8.5 22v-5a9 9 0 0 1 9-9h2a10 10 0 0 1 10 10v4H15a10 10 0 0 1-6.5-0Z" fill="#F5FFF9"/>
+          <circle cx="22" cy="16" r="3.7" fill="#142C36"/><circle cx="23" cy="15" r="1" fill="#fff"/>
+          <path d="M8.5 24.2h24.4c-.8 3.4-3.5 6.7-9 6.7H13.2Z" fill="#FFAB54"/>
+        </svg>
+        <b>Microduck</b><span class="brand-sep">/</span><span class="brand-lab">视觉实验室</span>
+      </div>
+      <div class="status"><i></i>本机模拟<span> · 未连接机器鸭</span></div>
+      <a class="phone" href="/phone" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></svg>
+        小球模拟器<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>
+      </a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <div>
+        <div class="eyebrow">实验 01 <span>/</span> TINY-JEPA</div>
+        <h1>小球轨迹预测</h1>
+        <p>模型观察连续 3 帧，预测 400 毫秒后的小球位置。</p>
+      </div>
+      <div class="selectors">
+        <div class="tabs" id="modes" role="group" aria-label="模拟场景">
+          <button type="button" data-mode="straight" aria-pressed="false">直线运动</button>
+          <button type="button" data-mode="bounce" aria-pressed="true">碰壁反弹</button>
+          <button type="button" data-mode="occluded" aria-pressed="false">短暂遮挡</button>
+        </div>
+        <button type="button" class="next" id="new-seed" title="生成另一条轨迹">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c5 0 7 10 12 10h3M18 14l3 3-3 3M3 17h3c2 0 3.4-1.5 4.4-3M14 9c1.2-1.6 2.5-2 4-2h3M18 4l3 3-3 3"/></svg>换一条
+        </button>
+      </div>
+    </div>
+    <section class="workspace" aria-label="单条轨迹回放">
+      <div class="monitor">
+        <div class="plot">
+          <span class="plot-info top-left" id="seed">模拟序列</span>
+          <span class="plot-info top-right" id="clock">—</span>
+          <svg id="chart" viewBox="-7 -6 78 76" aria-label="小球历史轨迹、预测位置与实际位置" role="img">
+            <defs>
+              <pattern id="minor" width="4" height="4" patternUnits="userSpaceOnUse">
+                <circle cx="0.25" cy="0.25" r=".12" fill="#6e8c94" opacity=".6"/>
+              </pattern>
+              <pattern id="major" width="16" height="16" patternUnits="userSpaceOnUse">
+                <path d="M0 16V0H16" stroke="#6e8c94" stroke-width=".13" opacity=".6" fill="none"/>
+              </pattern>
+              <radialGradient id="ball" cx="35%" cy="22%" r="83%">
+                <stop stop-color="#FFE29A"/><stop offset=".48" stop-color="#FFAF57"/><stop offset="1" stop-color="#EE793A"/>
+              </radialGradient>
+              <clipPath id="square"><rect width="64" height="64"/></clipPath>
+            </defs>
+            <rect width="64" height="64" fill="url(#minor)"/>
+            <rect width="64" height="64" fill="url(#major)" stroke="#66818A" stroke-width=".12"/>
+            <path d="M0 2V0H2M62 0H64V2M64 62V64H62M2 64H0V62" fill="none" stroke="#BCD1D4" stroke-width=".27"/>
+            <g fill="#94ADB7" font-size="1.75" font-family="ui-monospace, monospace">
+              <g text-anchor="middle"><text x="0" y="67.5">0</text><text x="16" y="67.5">16</text><text x="32" y="67.5">32</text><text x="48" y="67.5">48</text><text x="64" y="67.5">64</text></g>
+              <g text-anchor="end"><text x="-1.5" y=".6">0</text><text x="-1.5" y="16.6">16</text><text x="-1.5" y="32.6">32</text><text x="-1.5" y="48.6">48</text><text x="-1.5" y="64.6">64</text></g>
+            </g>
+            <g id="marks" stroke-linecap="round" stroke-linejoin="round"></g>
+          </svg>
+          <p id="load" role="status">正在读取本次模拟…</p>
+          <span id="covered" hidden>当前帧已遮挡</span>
+        </div>
+        <div class="transport">
+          <button id="play" type="button" aria-label="播放" title="播放或暂停 · 空格键" disabled>
+            <svg id="play-icon" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 2.9q0-1 1-.4L17 9.3q1 .7 0 1.4L6 17.5q-1 .6-1-.4Z"/></svg>
+            <svg id="pause-icon" viewBox="0 0 20 20" hidden aria-hidden="true"><path d="M7 4V16M13 4V16" stroke-width="3"/></svg>
+          </button>
+          <button id="back" type="button" title="上一帧 · ←" aria-label="上一帧" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5 9 12l9 7Z" fill="currentColor"/></svg></button>
+          <button id="forward" type="button" title="下一帧 · →" aria-label="下一帧" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7Z" fill="currentColor"/></svg></button>
+          <input id="timeline" type="range" min="0" max="1" value="0" step="1" aria-label="回放帧位置" disabled>
+          <output id="count" for="timeline">— / —</output>
+          <button id="restart" type="button" title="从第一帧重播" aria-label="重播" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg></button>
+        </div>
+      </div>
+      <aside>
+        <div class="panel-title"><h2>单帧分析</h2><span id="time-span">+400 ms</span></div>
+        <div class="distance">
+          <div><span class="caption">Tiny-JEPA 预测误差</span>
+            <div><output id="error">—</output> <span>px</span></div>
+          </div>
+          <svg viewBox="0 0 140 48" id="spark" aria-label="截至本帧最近 22 帧的预测误差趋势" role="img"></svg>
+        </div>
+        <table class="coords">
+          <caption class="hidden">当前位置与未来位置对照，单位为像素</caption>
+          <thead><tr><th>位置</th><th>X</th><th>Y</th><th>误差 <span>px</span></th></tr></thead>
+          <tbody>
+            <tr id="current"><th><i class="dot"></i>当前小球</th><td>—</td><td>—</td><td>—</td></tr>
+            <tr id="truth"><th><i class="diamond"></i>未来真值</th><td>—</td><td>—</td><td>—</td></tr>
+            <tr id="jepa"><th><i class="ring"></i>Tiny-JEPA</th><td>—</td><td>—</td><td>—</td></tr>
+            <tr id="linear"><th><i class="cross"></i>匀速外推</th><td>—</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <div class="explain">
+          <p id="explanation">原点在左上，横轴向右，纵轴向下。每帧间隔 200 毫秒。</p>
+          <p>未来真值仅用于对照，不送入模型。误差是预测点与真值在 64 × 64 画面中的直线距离。</p>
+        </div>
+        <div class="runtime"><span id="engine">—</span><span id="latency">—</span></div>
+      </aside>
+    </section>
+    <div class="notes"><span>左上角为原点，X 向右、Y 向下。每帧间隔 200 毫秒。</span><span class="shortcuts"><kbd>空格</kbd> 播放 / 暂停　<kbd>←</kbd> <kbd>→</kbd> 逐帧</span></div>
+
+    <section class="summary" aria-label="整组实验结果">
+      <div class="benchmark">
+        <div class="panel-title"><h2>独立测试集</h2><span id="dataset">—</span></div>
+        <p>平均位置误差（px），越小越好。绿点标出各组最小值。</p>
+        <table id="scores">
+          <caption class="hidden">测试集不同场景的平均位置误差</caption>
+          <thead><tr><th>场景</th><th>样本</th><th>Tiny-JEPA</th><th>匀速</th><th>静止</th></tr></thead>
+          <tbody><tr><td colspan="5">读取中…</td></tr></tbody>
+        </table>
+        <p class="fine">匀速和静止基线使用可见帧的真实位置。遮挡组单列，其他两组的输入均完整。</p>
+      </div>
+      <div class="training">
+        <div class="panel-title">
+          <h2>训练过程</h2>
+          <div class="tabs compact" id="history" role="group" aria-label="选择曲线">
+            <button type="button" data-stat="loss" aria-pressed="true">损失</button>
+            <button type="button" data-stat="probe_mae" aria-pressed="false">验证误差</button>
+          </div>
+        </div>
+        <p id="trend">读取中…</p>
+        <svg viewBox="0 0 436 155" id="curve" role="img" aria-label="训练曲线"></svg>
+      </div>
+    </section>
+    <footer id="meta"></footer>
+    <p id="metric-problem" hidden role="status"></p>
+  </main>
+</body>
+</html>

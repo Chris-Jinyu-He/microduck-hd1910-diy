@@ -1,0 +1,6 @@
+# Reproduction with CPython 3.9 (macOS arm64).
+numpy==2.0.2
+torch==2.8.0
+onnx==1.17.0
+onnxruntime==1.19.2
+protobuf==5.29.6

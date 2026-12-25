@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>实物追踪 · Microduck 03</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/live.css">
+  <link rel="stylesheet" href="/track.css">
+  <script type="module" src="/track.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand">
+    <svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true">
+      <rect width="40" height="40" rx="12" fill="#142c36"/>
+      <path d="M8 22v-5a9 9 0 0 1 9-9h2a10 10 0 0 1 10 10v4H8Z" fill="#fff"/>
+      <circle cx="22" cy="16" r="3.6"/><circle cx="23" cy="15" r="1" fill="#fff"/>
+      <path d="M8 24h24c-1 4-4 7-9 7h-9Z" fill="#ffab54"/>
+    </svg>
+    Microduck <span> /　视觉实验室</span>
+  </div>
+  <span id="backend">正在检查推理环境…</span>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="small">TINY-JEPA　/　实验 03</div>
+      <h1>实物小球追踪</h1><p id="viewIntro">仅取景与预测 · 不保存视频 · 不控制舵机</p>
+    </div>
+    <div class="controls">
+      <button class="primary" id="camera" disabled>连接鸭子相机</button>
+      <button id="rotate" disabled>↻ 旋转 90°</button>
+      <button id="stop" disabled>停止</button>
+    </div>
+  </div>
+  <section class="console" id="macPanel" hidden aria-label="机器鸭转头控制台">
+    <div class="consoleTop">
+      <h2>真机转头</h2>
+      <strong id="linkState">连接检查中</strong>
+      <span id="robotMode">—</span>
+      <span id="consolePhase">—</span>
+    </div>
+    <dl>
+      <div><dt>电池电压</dt><dd id="robotVolts">—</dd></div>
+      <div><dt>32 号电压</dt><dd id="yawVolts">—</dd></div>
+      <div><dt>最高温度</dt><dd id="robotTemp">—</dd></div>
+      <div><dt>控制频率</dt><dd id="robotHz">—</dd></div>
+      <div><dt>累计读失败</dt><dd id="robotErrors">—</dd></div>
+      <div><dt>偏航指令</dt><dd id="robotHead">—</dd></div>
+      <div><dt>32 号实测</dt><dd id="robotMeasured">—</dd></div>
+    </dl>
+    <p id="linkMessage" role="status">正在读取主程序状态…</p>
+    <div class="trial">
+      <div class="trialBar">
+        <button type="button" id="connectRobot" disabled>连接机器鸭</button>
+        <button type="button" id="startFollow" class="primary" disabled aria-describedby="followSafety followScope">一键跟随</button>
+        <button type="button" id="stopFollow" disabled aria-describedby="followScope">停止跟随并回中</button>
+        <span id="trialCounts">单次跟随 · 自动记录</span>
+      </div>
+      <p id="followSafety"><strong>点击「一键跟随」即确认</strong> 已有独立防跌支撑，头部可自由转动，手和线已远离关节，手机和手柄操作已停，总线故障已排除，现场可随时断电。</p>
+      <p id="followScope">仅限零速度 Walk。先检查平衡 10 秒，再跟随最多 3 秒。偏航指令限 ±1.9°，全身可能随动。停止只撤回本轮偏航，不停步、不卸力。</p>
+      <div class="saveOptions">
+        <label><input type="checkbox" id="saveVideo">保存本轮视频</label>
+        <span id="videoStatus" role="status"></span>
+        <span id="trialLog">跟随数据自动保存在本机</span>
+      </div>
+    </div>
+  </section>
+  <label class="continuous"><input type="checkbox" id="continuous">持续观察白圆，仅延长视频预览，切到后台即停止</label>
+  <section class="lab">
+    <div class="monitor">
+      <div class="line"><b>← 画面左</b><span id="angle">270°</span><b>画面右 →</b></div>
+      <div class="frame">
+        <canvas id="view" width="640" height="640" aria-label="相机正方形选区，点球心开始追踪"></canvas>
+        <div class="idle" id="idle">
+          <svg width="104" height="78" viewBox="0 0 104 78" stroke="#82f1d2" stroke-width="2" fill="none" aria-hidden="true">
+            <path d="M8 23V6H25M79 6h17v17M96 55v17H79M25 72H8V55"/>
+            <circle cx="52" cy="39" r="18"/>
+            <circle cx="52" cy="39" r="4" fill="#ffb748" stroke="none"/>
+          </svg>
+          <b id="idleText">将白球放在深色背景前</b>
+          <span>连接后点击球心，重新点选可换目标</span>
+        </div>
+      </div>
+      <div class="tools"><span id="stage">等待连接</span><button id="zoom" disabled>倍率 1×</button><button id="clear" disabled>清除目标</button></div>
+    </div>
+    <aside>
+      <div class="line"><h2>目标位置</h2><span>128 × 128 RGB</span></div>
+      <p id="status" role="status">请先固定机身，退出 Studio 相机预览。</p>
+      <div class="offset"><strong id="side">—</strong><output id="delta">—</output></div>
+      <div class="line hint"><b>视觉建议 · 仅预览</b><strong id="cue">等待目标</strong></div>
+      <div class="yaw">
+        <div class="line"><span id="yawState">等待点选</span><output id="yawValue">—</output></div>
+        <div class="rail" aria-hidden="true"><i id="yawMark"></i></div>
+        <div class="line"><small>左 1.9°</small><small>相对偏航</small><small>右 1.9°</small></div>
+      </div>
+      <div class="legend">
+        <div><p><i class="dot"></i>球心 (x, y)</p><output id="center">—</output></div>
+        <div><p><i class="ring"></i>400 ms 后预测</p><output id="future">—</output></div>
+        <div><p>运动方向</p><output id="direction">—</output></div>
+        <div><p>球直径</p><output id="diameter">—</output></div>
+        <div><p>命中 / 取样</p><output id="hits">—</output></div>
+        <div><p>检测与推理</p><output id="cost">—</output></div>
+      </div>
+      <p class="guide">球心与预测使用当前选区坐标。Δx 按原画面中心计算，向右为正。球太小可放大，太大可选 0.5×。建议球直径占画面宽度的 7% 到 25%。</p>
+    </aside>
+  </section>
+  <section class="help">
+    <h2>点选和重选</h2>
+    <p>点击倍率循环切换 1×、2×、4×、0.5×。放大时先点目标附近定位选区，再点球心。虚线标记原图中线，转头建议只在画面方向已知、目标稳定时显示。</p>
+    <p>仅预览时不发送选区。将球置于画面内，点击球心开始发送 128 × 128 彩色选区。橙点为检测球心，绿圈为预测位置。旋转后请重新点选。</p>
+    <p>在 270°、1× 画面中点选完整白圆，稳定后预览 3 秒偏航量。画面过期、目标贴边或丢失即停止预览，重新点选可再试。预览角度来自模型预测，不能用来判断舵机是否转动。</p>
+    <p>视觉检测连续丢失 5 帧会解除跟踪。默认连接满 3 分钟断开，勾选「持续观察」可继续在前台跟踪。停止、关闭或切换到后台会断开视频。持续观察仅显示目标和预测，不重复触发三秒偏航预览。</p>
+  </section>
+</main>
+</body>
+</html>
